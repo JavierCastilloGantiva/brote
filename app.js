@@ -23,6 +23,9 @@ const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.500l4.5
 const KEY = 'brote-v1';
 const HEX = /^#[0-9a-f]{6}$/i;
 const THEMES = {
+  blanco: { n: 'Blanco', bg: '#ffffff', ac: '#d6507a', c: ['#f3a3b5', '#f7bd8e', '#f1d674', '#a3c8f2', '#c9b2e8'] },
+  cielo: { n: 'Cielo', bg: '#f3f9ff', ac: '#2f7fc4', c: ['#8cc4f5', '#8fdcd2', '#f6dd84', '#a9b8f5', '#f5b3cb'] },
+  rosa: { n: 'Rosa', bg: '#fff5f8', ac: '#c94c84', c: ['#f59cbd', '#f9bfa0', '#f5dc8c', '#a6cdf0', '#d3aee8'] },
   medianoche: { n: 'Medianoche', bg: '#15141a', ac: '#f2628f', c: ['#f07ba3', '#f39c5b', '#f0c746', '#5eaaf0', '#a78fea'] },
   fresco: { n: 'Fresco', bg: '#f3f7f6', ac: '#0e9f7e', c: ['#ff8fab', '#ffab6b', '#f7cf52', '#62b6f2', '#ab94ee'] },
   menta: { n: 'Menta', bg: '#dff3ea', ac: '#13795b', c: ['#3fb58c', '#7cc96b', '#f2c14e', '#45b3c9', '#6d96dd'] },
@@ -33,7 +36,7 @@ const THEMES = {
 };
 const IDEAS = [['💧', 'Tomar 2 L de agua', 7], ['😴', 'Dormir 8 horas', 7], ['🏃', 'Moverme 30 minutos', 5], ['📖', 'Leer 20 páginas', 6], ['🧘', 'Meditar 10 minutos', 7], ['🥗', 'Comer verduras', 7], ['🍭', 'Sin azúcar añadida', 6], ['☀️', 'Sol en la mañana', 6], ['📵', 'Sin pantallas antes de dormir', 7], ['🛏️', 'Tender la cama', 7], ['✍️', 'Escribir mi diario', 7], ['❤️', 'Tiempo con mi familia', 4], ['🧹', 'Ordenar 10 minutos', 6], ['💰', 'Anotar mis gastos', 7], ['🌎', 'Practicar un idioma', 5]];
 
-const blank = () => ({ v: 1, name: '', ready: false, theme: 'medianoche', custom: null, bar: 'tema', habits: [], days: {}, months: {}, years: {} });
+const blank = () => ({ v: 1, name: '', ready: false, theme: 'blanco', light: 'blanco', dark: 'medianoche', seen: 2, custom: null, bar: 'tema', habits: [], days: {}, months: {}, years: {}, money: normMoney() });
 const obj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
 const cleanList = l => (Array.isArray(l) ? l : []).map(i => ({ i: String(obj(i).i || uid()), x: String(obj(i).x ?? ''), d: obj(i).d ? 1 : 0 }));
 // Deja cualquier copia de seguridad en un formato seguro y completo.
@@ -43,6 +46,11 @@ function normal(raw) {
   const c = obj(r.custom);
   if (HEX.test(c.bg) && HEX.test(c.ac) && Array.isArray(c.c) && c.c.length === 5 && c.c.every(x => HEX.test(x))) s.custom = { n: 'Mi tema', bg: c.bg, ac: c.ac, c: [...c.c] };
   if (Object.hasOwn(THEMES, r.theme) || (r.theme === 'custom' && s.custom)) s.theme = r.theme;
+  if (Object.hasOwn(THEMES, r.light)) s.light = r.light;
+  if (Object.hasOwn(THEMES, r.dark)) s.dark = r.dark;
+  // Quien ya usaba la app conserva su tema y recibe el aviso de novedades.
+  if (s.ready && r.seen !== 2) { s.seen = 0; if (!r.theme) s.theme = 'medianoche'; }
+  s.money = normMoney(r.money);
   if (['tema', 'acento'].includes(r.bar) || HEX.test(r.bar)) s.bar = r.bar;
   s.habits = (Array.isArray(r.habits) ? r.habits : []).map(h => ({ id: String(h.id || uid()), e: String(h.e || '🌱').slice(0, 8), n: String(h.n || '').slice(0, 60), f: Math.min(7, Math.max(1, parseInt(h.f) || 7)), from: /^\d{4}-\d\d-\d\d$/.test(h.from) ? h.from : today(), to: /^\d{4}-\d\d-\d\d$/.test(h.to) ? h.to : null }));
   for (const [k, d0] of Object.entries(obj(r.days))) {
@@ -153,7 +161,7 @@ function paint() {
 }
 
 /* ---------- Estado de la vista ---------- */
-const VIEWS = { hoy: 'Hoy', mes: 'Mes', anio: 'Año', ajustes: 'Ajustes' };
+const VIEWS = { hoy: 'Hoy', mes: 'Mes', anio: 'Año', dinero: 'Dinero', ajustes: 'Ajustes' };
 let view = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'hoy';
 let sel = today(), ym = sel.slice(0, 7), yr = sel.slice(0, 4), known = sel, installEvt = null, center = true;
 
@@ -161,7 +169,7 @@ let sel = today(), ym = sel.slice(0, 7), yr = sel.slice(0, 4), known = sel, inst
 const hello = t => (D().name ? `¡Hola, ${esc(D().name)}! ` : '') + t;
 const panel = (t, body, k = '', cls = '') => `<section class="p ${k ? 'k' : ''} ${cls}" ${k ? `style="--k:${k}"` : ''}><h2>${t}</h2>${body}</section>`;
 const arr = (a, dir, lab, off) => `<button class="arr" data-a="${a}" data-v="${dir}" aria-label="${lab}" ${off ? 'disabled' : ''}>${dir < 0 ? '‹' : '›'}</button>`;
-const getList = p => { const [a, k, f, i] = p.split(':'); return a === 'y' ? year(k).g : f === 'w' ? month(k).w[i] : month(k)[f]; };
+const getList = p => { const [a, k, f, i] = p.split(':'); return a === 'c' ? M().todo[k] ??= [] : a === 'y' ? year(k).g : f === 'w' ? month(k).w[i] : month(k)[f]; };
 function list(path, k, hint, leaf) {
   const items = getList(path);
   return `<div style="--k:${k}">${items.map(i => `<div class="li ${i.d ? 'done' : ''}">${leaf ? '<span class="leaf">🌱</span>' : `<button role="checkbox" aria-checked="${!!i.d}" aria-label="${esc(i.x)}" data-a="li" data-p="${path}" data-i="${esc(i.i)}"><span class="ck">${TICK}</span></button>`}<input value="${esc(i.x)}" data-f="li" data-p="${path}" data-i="${esc(i.i)}" aria-label="Editar" maxlength="120"><button class="x" data-a="lidel" data-p="${path}" data-i="${esc(i.i)}" aria-label="Quitar ${esc(i.x)}">×</button></div>`).join('')}
@@ -189,7 +197,8 @@ function vHoy() {
     ${panel('Clima', `<div class="b pick">${WEATHER.map((x, i) => `<button data-a="set" data-f="w" data-v="${i}" aria-pressed="${o.w === i}">${sky(i)}${x.n}</button>`).join('')}</div>`)}
     ${panel('Sueño', `<div class="b"><div class="sleep" style="--k:${sleepK(o.s)}"><button class="step" data-a="sleep" data-v="-0.5" aria-label="Media hora menos">−</button><div class="num"><b>${o.s == null ? '– h' : num(o.s) + ' h'}</b><span>${sleepT(o.s)}</span></div><button class="step" data-a="sleep" data-v="0.5" aria-label="Media hora más">+</button></div></div>`)}
   </div>
-  <div class="grid g2">
+  <div class="grid g3">
+    ${hoyDinero()}
     ${panel(`Tareas de la semana ${w + 1}`, list(`m:${m}:w:${w}`, k, 'Agregar tarea semanal'), k)}
     ${panel('Nota del día', `<div class="b"><textarea data-f="note" maxlength="2000" placeholder="¿Qué quieres recordar de hoy?" aria-label="Nota del día">${esc(o.n || '')}</textarea></div>`)}
   </div>`;
@@ -271,7 +280,8 @@ function vAnio() {
 }
 
 /* ---------- Ajustes ---------- */
-const themeBtns = () => Object.entries({ ...THEMES, ...(S.custom ? { custom: S.custom } : {}) }).map(([id, t]) => `<button data-a="theme" data-v="${id}" aria-pressed="${S.theme === id}" style="background:${t.bg};color:${inkOn(t.bg)}">${t.n}<span class="sw">${t.c.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('');
+const isLight = t => lum(t.bg) > .3;
+const themeBtns = light => Object.entries({ ...THEMES, ...(S.custom ? { custom: S.custom } : {}) }).filter(([, t]) => isLight(t) === light).map(([id, t]) => `<button data-a="theme" data-v="${id}" aria-pressed="${S.theme === id}" style="background:${t.bg};color:${inkOn(t.bg)}">${t.n}<span class="sw">${t.c.map(c => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('');
 const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
 function vAjustes() {
   const t = theme(), on = S.habits.filter(h => !h.to), off = S.habits.filter(h => h.to), ios = /iPhone|iPad/.test(navigator.userAgent);
@@ -279,7 +289,7 @@ function vAjustes() {
   return `<header class="p top"><span></span><div><h1>Ajustes</h1><p>Hazla tuya.</p></div><span></span></header>
   ${standalone() ? '' : panel('Instalar en el celular', `<div class="b stack">${installEvt ? '<button class="btn pri" data-a="install">Instalar Brote</button>' : `<p>${ios ? 'En Safari toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.' : 'En Chrome abre el menú <b>⋮</b> y toca <b>Agregar a la pantalla principal</b> o <b>Instalar aplicación</b>.'}</p>`}</div>`)}
   <div class="grid g2"><div class="grid">
-    ${panel('Tema', `<div class="b themes">${themeBtns()}</div>`)}
+    ${panel('Tema', `<div class="b stack"><div class="seg mode">${[['light', '☀️ Claro'], ['dark', '🌙 Oscuro']].map(([v, l]) => `<button data-a="mode" data-v="${v}" aria-pressed="${isLight(t) === (v === 'light')}">${l}</button>`).join('')}</div><b>Claros</b><div class="themes">${themeBtns(true)}</div><b>Oscuros</b><div class="themes">${themeBtns(false)}</div></div>`)}
     ${panel('Mis colores', `<div class="b stack"><p class="mute">Cambia cualquier color y se guarda como «Mi tema».</p><div class="cols">${cin('bg', 'Fondo', t.bg)}${cin('ac', 'Acento', t.ac)}${t.c.map((c, i) => cin(i, 'Semana ' + (i + 1), c)).join('')}</div></div>`)}
     ${panel('Color de Chrome', `<div class="b stack"><div class="chrome"><div>⌂<span>brote</span>⋮</div></div>
       <div class="seg">${[['tema', 'Igual al fondo'], ['acento', 'Acento']].map(([v, l]) => `<button data-a="bar" data-v="${v}" aria-pressed="${S.bar === v}">${l}</button>`).join('')}</div>
@@ -301,31 +311,35 @@ let picks = new Set([0, 1, 2, 3, 6, 11]), hname = '';
 const vHello = () => `<div class="hello">${plant(2)}<h1>Tu año empieza con un brote</h1>
   <label class="fld">¿Cómo te llamas?<input id="hname" value="${esc(hname)}" maxlength="40" autocomplete="given-name"></label>
   <div class="stack"><b>Elige tus primeros hábitos</b><div class="chips">${IDEAS.map(([e, n], i) => `<button data-a="idea" data-v="${i}" aria-pressed="${picks.has(i)}">${e} ${n}</button>`).join('')}</div><p class="mute">Luego puedes cambiarlos o crear los tuyos.</p></div>
-  <div class="stack"><b>Elige un tema</b><div class="themes">${themeBtns()}</div></div>
+  <div class="stack"><b>Elige un tema</b><div class="themes">${themeBtns(true)}${themeBtns(false)}</div></div>
   <button class="btn pri" data-a="start">Empezar</button><div class="row" style="justify-content:center"><button class="btn" data-a="demo">Ver un ejemplo lleno</button><button class="btn" data-a="import">Restaurar copia</button></div></div>`;
 
 /* ---------- Dibujar ---------- */
 function render() {
   const intro = !D().ready, old = $('#mscr'), x = old?.scrollLeft, a = document.activeElement;
-  const keep = a && a !== document.body && $('#view').contains(a) ? ['a', 'v', 'h', 'd', 'f', 'p', 'i', 'k'].filter(k => a.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '';
+  const keep = a && a !== document.body && $('#view').contains(a) ? ['a', 'v', 'h', 'd', 'f', 'p', 'i', 'k', 'c', 't'].filter(k => a.dataset[k] != null).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : '';
+  const side = {}; for (const id of ['sscr']) { const e = document.getElementById(id); if (e) side[id] = e.scrollLeft; }
   $('#nav').hidden = intro;
   $('#nav').innerHTML = Object.entries(VIEWS).map(([k, n]) => `<button data-a="view" data-v="${k}" ${k === view ? 'aria-current="page"' : ''}>${ICON[k]}${n}</button>`).join('');
-  $('#view').innerHTML = (demo ? '<div class="banner"><span>Estás viendo datos de ejemplo.</span><button class="btn" data-a="undemo">Salir</button></div>' : '') + (intro ? vHello() : { hoy: vHoy, mes: vMes, anio: vAnio, ajustes: vAjustes }[view]());
+  $('#view').innerHTML = (demo ? '<div class="banner"><span>Estás viendo datos de ejemplo.</span><button class="btn" data-a="undemo">Salir</button></div>' : '') + (intro ? vHello() : { hoy: vHoy, mes: vMes, anio: vAnio, dinero: vDinero, ajustes: vAjustes }[view]());
   const s = $('#mscr');
   if (s) {
     if (old && !center) s.scrollLeft = x;
     else if (ym === today().slice(0, 7)) { const n = $('.day.now', s), f = $('.nm', s); if (n) s.scrollLeft += n.getBoundingClientRect().left - s.getBoundingClientRect().left - f.offsetWidth - (s.clientWidth - f.offsetWidth) / 2; }
     center = false;
   }
+  for (const id in side) { const e = document.getElementById(id); if (e) e.scrollLeft = side[id]; }
+  const tab = $('#mtabs [aria-selected=true]'); if (tab) { const p = tab.parentElement; p.scrollLeft = tab.offsetLeft - (p.clientWidth - tab.offsetWidth) / 2; }
+  if (mq && view === 'dinero') filterTx();
   if (keep) $(keep, $('#view'))?.focus({ preventScroll: true });
 }
 function go(v) { view = v; center = true; history.replaceState(null, '', '#' + v); render(); scrollTo(0, 0); }
 
 let tt;
-function toast(msg, undo) {
-  const el = $('#toast'); el.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button>Deshacer</button>' : ''}`; el.classList.add('on');
-  if (undo) $('button', el).onclick = () => { undo(); el.classList.remove('on'); };
-  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 6000);
+function toast(msg, undo, label = 'Deshacer', ms = 6000) {
+  const el = $('#toast'); el.innerHTML = `<span>${esc(msg)}</span>${undo ? `<button>${esc(label)}</button>` : ''}`; el.classList.add('on');
+  if (undo) $('button', el).onclick = () => { el.classList.remove('on'); undo(); };
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), ms);
 }
 // Ejecuta un cambio que se puede deshacer.
 function undoable(msg, f) {
@@ -402,11 +416,13 @@ function makeDemo() {
   const L = a => a.map((x, i) => ({ i: 'd' + i, x, d: i % 3 ? 1 : 0 }));
   for (const m of [t.slice(0, 7), shiftM(t.slice(0, 7), -1)]) d.months[m] = { w: [L(['📞 Llamar a la abuela', '🥘 Preparar comidas', '🛒 Mercado grande']), L(['🧺 Lavar la ropa', '🚲 Salir en bici', '🍳 Receta nueva']), L(['💰 Revisar gastos', '🎬 Noche de película', '☕ Café con alguien']), L(['🎨 Dibujar', '🪴 Regar las plantas', '🛏️ Cambiar sábanas']), L(['🎯 Metas del próximo mes', '📸 Guardar fotos'])], g: L(['🦷 Ir al odontólogo', '🎁 Comprar un regalo', '📚 Terminar un libro']), r: L(['Mañanas con sol, días más tranquilos.', 'Acostarme tarde se nota al otro día.']) };
   d.years[t.slice(0, 4)] = { g: L(['✈️ Conocer un lugar nuevo', '📚 Leer 12 libros', '🏃 Correr 5 km', '🏦 Fondo de emergencia']), word: 'Florecer', img: '' };
+  d.money = demoMoney(t, rnd);
   return d;
 }
 
 /* ---------- Acciones ---------- */
 const A = {
+  ...MA,
   view: b => go(b.dataset.v),
   day: b => { const n = plus(sel, +b.dataset.v); if (n <= today()) { sel = n; render(); } },
   pickday: b => { sel = b.dataset.v; render(); },
@@ -429,7 +445,8 @@ const A = {
   move: b => { const on = S.habits.filter(h => !h.to), i = on.findIndex(h => h.id === b.dataset.h), o = on[i + +b.dataset.v]; if (!o) return; const x = S.habits.indexOf(on[i]), y = S.habits.indexOf(o); [S.habits[x], S.habits[y]] = [S.habits[y], S.habits[x]]; save(); render(); },
   // Al reactivar se crea un tramo nuevo para no contar la pausa como días fallados.
   resume: b => { const h = S.habits.find(x => x.id === b.dataset.h); if (h.to === today()) h.to = null; else { S.habits.push({ ...h, id: uid(), from: today(), to: null }); if (!Object.values(S.days).some(d => d.t[h.id])) S.habits.splice(S.habits.indexOf(h), 1); } save(); render(); },
-  theme: b => { keepName(); S.theme = b.dataset.v; save(); paint(); render(); },
+  theme: b => { keepName(); S.theme = b.dataset.v; if (S.theme !== 'custom') S[isLight(theme()) ? 'light' : 'dark'] = S.theme; save(); paint(); render(); },
+  mode: b => { S.theme = S[b.dataset.v]; save(); paint(); render(); },
   bar: b => { S.bar = b.dataset.v; save(); paint(); render(); },
   ctheme: () => { download('tema-chrome-brote.zip', zip('manifest.json', chromeTheme()), 'application/zip'); toast('Tema de Chrome descargado.'); },
   install: async () => { const e = installEvt; installEvt = null; await e.prompt(); render(); },
@@ -459,6 +476,7 @@ document.addEventListener('submit', e => {
 });
 document.addEventListener('input', e => {
   const t = e.target, f = t.dataset.f, v = t.value;
+  moneyInput(t, e);
   if (f === 'note') { const o = editDay(sel); if (v) o.n = v; else delete o.n; save(); }
   if (f === 'li') { const i = getList(t.dataset.p).find(x => x.i === t.dataset.i); if (i) { i.x = v; save(); } }
   if (f === 'word') { year(yr).word = v; save(); }
@@ -466,7 +484,7 @@ document.addEventListener('input', e => {
   if (f === 'bar') { S.bar = v; save(); paint(); }
   if (f === 'color') { const c = theme(), n = { n: 'Mi tema', bg: c.bg, ac: c.ac, c: [...c.c] }, k = t.dataset.k; if (k === 'bg' || k === 'ac') n[k] = v; else n.c[+k] = v; S.custom = n; S.theme = 'custom'; save(); paint(); }
 });
-document.addEventListener('change', e => { if (['bar', 'color'].includes(e.target.dataset.f)) render(); });
+document.addEventListener('change', e => { moneyChange(e.target); if (['bar', 'color'].includes(e.target.dataset.f)) render(); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset?.f === 'li') e.target.blur(); });
 
 $('#fileImg').onchange = async e => {
@@ -496,4 +514,9 @@ setInterval(roll, 60000);
 
 paint(); render();
 if (damaged) toast('No se pudieron leer los datos guardados.');
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (S.ready && S.seen !== 2) { S.seen = 2; save(); if (!isLight(theme())) toast('Novedades: sección Dinero y temas claros.', () => A.mode({ dataset: { v: 'light' } }), 'Probar tema claro', 20000); }
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast('Hay una versión nueva de Brote.', () => location.reload(), 'Actualizar', 30000); });
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}

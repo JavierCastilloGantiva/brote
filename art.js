@@ -1,7 +1,7 @@
 // Dibujos propios en SVG: caritas, clima, plantas y donas.
-const INK = '#23222b';
-const eyes = `<circle cx="14" cy="16" r="1.9" fill="${INK}"/><circle cx="26" cy="16" r="1.9" fill="${INK}"/>`;
-const line = (d, w = 1.9, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const INK = '#000000';
+const eyes = `<circle cx="14" cy="16" r="2.6" fill="${INK}"/><circle cx="26" cy="16" r="2.6" fill="${INK}"/>`;
+const line = (d, w = 2.6, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 
 const MOODS = [
   { n: 'Feliz', c: '#b5dcfb', d: eyes + `<path d="M12.5 21.5h15a7.5 7.5 0 0 1-15 0z" fill="${INK}"/><path d="M15.6 27.4a6 6 0 0 1 8.8 0 7.4 7.4 0 0 1-8.8 0z" fill="#f2616b"/>` },
@@ -10,7 +10,7 @@ const MOODS = [
   { n: 'Normal', c: '#f5f0a0', d: eyes + line('M14.500 24h11') },
   { n: 'Con sueño', c: '#d2b8fb', d: line('M11.500 16q2.500 2.600 5 0M23.500 16q2.500 2.600 5 0') + `<ellipse cx="20" cy="25" rx="2.200" ry="2.800" fill="${INK}"/>` },
   { n: 'Triste', c: '#fbd8b4', d: eyes + line('M14.500 26q5.500-5 11 0') },
-  { n: 'Con estrés', c: '#f7a6ac', d: line('M11 13l5 2.500M29 13l-5 2.500') + `<circle cx="14.500" cy="18" r="1.700" fill="${INK}"/><circle cx="25.500" cy="18" r="1.700" fill="${INK}"/>` + line('M13 26l2.800-2.600 2.800 2.600 2.800-2.600 2.800 2.600 2.800-2.600') },
+  { n: 'Con estrés', c: '#f7a6ac', d: line('M11 13l5 2.500M29 13l-5 2.500') + `<circle cx="14.500" cy="18" r="2.300" fill="${INK}"/><circle cx="25.500" cy="18" r="2.300" fill="${INK}"/>` + line('M13 26l2.800-2.600 2.800 2.600 2.800-2.600 2.800 2.600 2.800-2.600') },
 ];
 
 const cloud = (x = 0, y = 0, c = '#fff') => `<path transform="translate(${x} ${y})" d="M12 28a5 5 0 0 1 .6-10 7 7 0 0 1 13.200 1.600A4.300 4.300 0 0 1 26 28z" fill="${c}" stroke="#8fa9c2" stroke-width="1"/>`;
@@ -62,5 +62,6 @@ const ICON = {
   hoy: nav('M12 21v-9M12 14c-1-5-6-6-8-5 0 4 4 6 8 5zM12 12c.5-5 5-7 8-6 0 4.500-4 7-8 6z'),
   mes: nav('M4 6h16v14H4zM4 10.500h16M8.500 3.500V7M15.500 3.500V7M8 14.500h2M14 14.500h2'),
   anio: nav('M5 20v-7M10 20V5M15 20v-10M20 20V8'),
+  dinero: nav('M4 7.500h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7.500a2 2 0 0 1 2-2h10v2M15.500 13.500h.01'),
   ajustes: nav('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.800v4.400M9 14.800v4.400'),
 };
