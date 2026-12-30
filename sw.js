@@ -1,6 +1,6 @@
 // Guarda la app en el celular para que abra sin internet.
 // Al publicar cambios, sube el número de versión.
-const CACHE = 'brote-v2';
+const CACHE = 'brote-v3';
 const FILES = ['./', './index.html', './style.css', './art.js', './dinero.js', './app.js', './manifest.webmanifest',
   './icons/icon-180.png', './icons/icon-192.png', './icons/icon-512.png'];
 
